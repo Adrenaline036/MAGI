@@ -18,7 +18,7 @@ def save(path, value):
 
 
 def main():
-    repo = Path(__file__).resolve().parents[1]
+    repo = Path(sys.argv[1]).resolve(strict=True) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
     home = Path(tempfile.mkdtemp(prefix="magi-trios-"))
     dsh = home / ".dsh"
     codex = home / ".codex"
