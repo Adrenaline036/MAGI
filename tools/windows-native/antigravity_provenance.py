@@ -34,6 +34,8 @@ def global_request(args):
         if len(args) == 4:
             req["project"] = args[3]
         return req
+    if len(args) == 2 and args[0] == "broadcast":
+        return {"broadcast": True, "text": args[1]}
     if len(args) == 3 and args[0] == "broadcast":
         return {"group": args[1], "text": args[2]}
     if len(args) == 2 and args[0] == "tell":

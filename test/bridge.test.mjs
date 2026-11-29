@@ -844,7 +844,7 @@ check(
   JSON.stringify(Object.keys(tool?.inputSchema?.properties ?? {})),
 )
 check('mcp: magi_dsh_sessions only needs a project', JSON.stringify(Object.keys(sessionsTool?.inputSchema?.properties ?? {})) === '["project"]')
-check('mcp: magi_ask_dsh requires project and question', tool?.inputSchema?.required?.join(',') === 'project,question')
+check('mcp: magi_ask_dsh derives project from the calling session group', tool?.inputSchema?.required?.join(',') === 'question')
 check('mcp: magi_ask_dsh rejects extra fields at the schema level', tool?.inputSchema?.additionalProperties === false)
 check('mcp: the magi_ask_dsh description warns against rewording', /逐字|不要改写/.test(tool?.description ?? ''))
 

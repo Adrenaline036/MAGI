@@ -154,6 +154,12 @@ Codex 可使用 `magi_message` 的 `group` 和 `text` 参数；DSH 使用同一�
 
 广播清单和逐目标回执位于 `.magi/messages`，文件后缀分别为 `.broadcast.json` 与 `.broadcast-result.json`。回执中的 `accepted` 表示目标宿主已受理；一端状态不明时，按广播编号查该端入站记录，避免重复广播。
 
+### 同项目并行三方组
+
+开发、排错分别登记一个组，每组使用自己的三个会话地址。Codex 调用 magi_ask_dsh 时只传 question，会按当前线程查组并选中本组 DSH。显式 session、node 或 title 仍按指定目标发送。未入组的线程提供 project 后仍使用原项目路由。当前会话在同一项目属于多个组时，默认发送报出候选并停止。
+
+Codex 调用 magi_message 并传 broadcast: true 和 text；DSH 从当前会话运行 magi-message broadcast "正文"；Windows Antigravity 用 win-send.py broadcast "正文"。三者均使用本组，命名广播仍可指定 group。普通 reply 继续跟随原消息，tell 继续使用已保存的点对点绑定。
+
 ## 旧版 WSL 工作区组件
 
 在 WSL Ubuntu 中使用包内的 `tools/setup-antigravity.py`，依次传入 Antigravity 实际挂载的工作区绝对路径、一个新的配置准备目录。脚本校验并准备工作区 Python 入口、工具钩子和 Sidecar 描述；在准备目录的清单中查看每个目标位置。在停机窗口备份已有配置，将钩子项合并至工作区的 `.agents/hooks.json`，将 Sidecar 描述安装到用户配置中对应的 magi-router 目录。其他钩子和 Sidecar 保持各自配置。首次在界面启用「MAGI 会话路由」。同一实例使用一个绑定工作区，测试及升级后保持其路径稳定。

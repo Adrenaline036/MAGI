@@ -35,7 +35,7 @@ def install(home, node, server, sessions):
         runtime / "package.json": encode({"name": "magi", "version": version, "type": "module", "private": True}),
         runtime / "native-paths.json": encode(paths),
     }
-    for name in ("message.mjs", "session-binding.mjs", "codex-desktop-delivery.mjs", "home.mjs"):
+    for name in ("message.mjs", "session-binding.mjs", "session-group.mjs", "codex-desktop-delivery.mjs", "home.mjs"):
         changes[lib / name] = (package / "lib" / name).read_bytes()
     for name in ("win-transport.py", "win-hook.py", "win-send.py", "antigravity-outbox.py", "antigravity_provenance.py"):
         changes[lib / name] = (package / "tools/windows-native" / name).read_bytes()
