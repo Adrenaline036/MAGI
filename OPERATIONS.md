@@ -132,7 +132,17 @@ magi-message reply <原消息UUID> "<正文>" <本会话地址>
 
 Windows 桌面 profile 的命令位于其 `node_modules/.bin/magi-message.cmd`。DSH 的工具进程使用宿主提供的 `DSH_SESSION_ID` 识别来源；显式声明的来源须与实际会话一致。Codex MCP 请求使用请求携带的线程标识。
 
-Windows 原生投递需要预先配置的 Antigravity Sidecar 和用户级发件钩子。MAGI 从用户主目录的 `.magi/antigravity-windows.json` 读取 `python`、`transport`、`helper` 和已登记的 `sessions`。前三项分别是 Windows Python 可执行文件、Sidecar 客户端脚本和回信脚本的路径。只向已登记的会话投递；缺少配置或目标时停止。这个版本包更新 DSH 和 Codex 的发送入口，沿用用户已有的 Windows Sidecar 安装。
+### 安装 Windows 原生会话路由
+
+安装 DSH 插件后，从包含 package.json 的 MAGI 插件目录运行下列命令。需要 Python 3.10 或更高版本、Node.js 和 Windows 正式版 Antigravity。先从托盘退出 Antigravity，避免修改运行中的钩子配置。
+
+```powershell
+python tools/setup-antigravity-windows.py
+```
+
+安装器解析当前用户目录、Python 和 Node 路径，在用户的 .magi/runtime 下部署按版本隔离的运行时，生成本机管道密钥，合并用户级 PostToolUse 钩子、Sidecar 和 .magi/antigravity-windows.json。变更已有文件前输出备份目录。自定义安装路径可传 --node 和 --language-server。
+
+启动 Antigravity，启用「MAGI Windows 会话路由」和「MAGI Windows 用户级发件」。从本机目标会话的工具事件核对 conversationId，退出应用后再次运行安装器并附加 `--session <会话UUID>`。已有会话登记会保留。重开应用，从 Codex 或 DSH 定向发信，确认目标会话收到正文，再用来信附带的 python 命令直接回复。发送者在 run_command 中使用单条命令；多行正文可放入单引号中。发送后用同一 win-send.py 执行 status 并传入回执编号。超过 120 秒仍无结果会报告 unconfirmed，请核对目标入站再决定是否重试。
 
 收件会话使用来信附带的命令回复原发送方。Antigravity 通过独立的 `run_command` 执行回信命令，宿主钩子核验来源。在原收件会话核对入站正文后确认送达。
 
