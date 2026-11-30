@@ -27,6 +27,8 @@ def request_from(args):
 
 
 def global_request(args):
+    if len(args) in (4, 5) and args[0] == "send-cross":
+        return dict(global_request(["send", *args[2:]]), crossGroup=args[1])
     if len(args) == 3 and args[0] == "bind":
         return {"operation": "bind", "project": args[1], "target": args[2]}
     if len(args) in (3, 4) and args[0] == "send":

@@ -158,7 +158,9 @@ Codex 可使用 `magi_message` 的 `group` 和 `text` 参数；DSH 使用同一�
 
 开发、排错分别登记一个组，每组使用自己的三个会话地址。Codex 调用 magi_ask_dsh 时只传 question，会按当前线程查组并选中本组 DSH。显式 session、node 或 title 仍按指定目标发送。未入组的线程提供 project 后仍使用原项目路由。当前会话在同一项目属于多个组时，默认发送报出候选并停止。
 
-Codex 调用 magi_message 并传 broadcast: true 和 text；DSH 从当前会话运行 magi-message broadcast "正文"；Windows Antigravity 用 win-send.py broadcast "正文"。三者均使用本组，命名广播仍可指定 group。普通 reply 继续跟随原消息，tell 继续使用已保存的点对点绑定。
+Codex 调用 magi_message 并传 broadcast: true 和 text；DSH 从当前会话运行 magi-message broadcast "正文"；Windows Antigravity 用 win-send.py broadcast "正文"。三者均使用本组，命名广播仍可指定 group。普通 reply 按原消息编号回原发送会话。tell 读取已有绑定，并按当前组核验目标。
+
+定向发送默认限本组。只有用户明确要求本次跨组时，Codex 才传入 crossGroup（目标组名），DSH 和 Windows Antigravity 使用 send-cross 目标组 目标地址 正文，其他位置参数沿用 send。该选择只对本条有效。跨组回复沿用原信的 reply，无需再次指定组。
 
 ## 旧版 WSL 工作区组件
 

@@ -31,6 +31,8 @@ def main():
     for name in ("dev", "debug"):
         c, d, a = str(uuid.uuid4()), "session-" + str(uuid.uuid4()), str(uuid.uuid4())
         groups[name] = (c, d, a)
+        slug = "--" + project.replace(":", "").replace(chr(92), "-").replace("/", "-") + "--"
+        (dsh/"sessions"/slug/d).mkdir(parents=True)
         files = {
             magi / "groups" / (name + ".json"): {"project": project, "members":
                 ["codex/" + c, "dsh/" + d, "antigravity/" + a]},
@@ -113,7 +115,7 @@ print(json.dumps({"accepted":True}))
 """, encoding="utf8")
     save(cfgpath, {**cfg, "transport":str(transport)})
 
-    def native(session, step, *args):
+    def native(session, step, *args, reject=False):
         output = run(sys.executable, helper, *args)
         ticket = output.split()[-1]
         cmd = "python " + " ".join("'" + x.replace("'", "''") + "'" for x in [helper.as_posix(), *args])
@@ -129,7 +131,10 @@ print(json.dumps({"accepted":True}))
         for _ in range(80):
             result = json.loads(run(sys.executable, helper, "status", ticket))
             if result.get("status") != "pending":
-                assert result.get("status") != "unconfirmed", result
+                if reject:
+                    assert result["status"] == "unconfirmed" and "默认仅限本组" in result["detail"], result
+                else:
+                    assert result.get("status") != "unconfirmed", result
                 return result
             time.sleep(.1)
         raise AssertionError("原生钩子回执超时")
@@ -174,9 +179,29 @@ print(json.dumps({"accepted":True}))
     assert sorted(json.loads(line)["id"] for line in responses.splitlines()) == [1,2]
     assert all(not json.loads(line)["result"].get("isError") for line in responses.splitlines())
     outsider = str(uuid.uuid4())
-    expected["legacy-ask"] = [d]
-    mcp(outsider,"magi_ask_dsh",{"project":project,"question":"legacy-ask"})
-    assert "session" not in requests[-1]
+    assert "默认仅限本组" in mcp(outsider,"magi_ask_dsh",{"project":project,"question":"outside-ask"},True)
+    other_c, other_d, other_a = groups["debug"]
+    for args in [{"to":"antigravity/"+other_a}, {"to":"antigravity/"+other_a,"crossGroup":"dev"}]:
+        mcp(c,"magi_message",dict(args,text="blocked"),True)
+    mcp(c,"magi_ask_dsh",{"project":project,"session":other_d,"question":"blocked"},True)
+    expected["cross-ask"] = [other_d]
+    mcp(c,"magi_ask_dsh",{"crossGroup":"debug","question":"cross-ask"})
+    native(a,10,"send","codex/"+other_c,"native-blocked",reject=True)
+    denied = subprocess.run(["node",repo/"lib/message.mjs","send","antigravity/"+other_a,"cli-blocked"],
+                            env={**env,"DSH_SESSION_ID":d},capture_output=True,encoding="utf8",timeout=10)
+    assert denied.returncode and "默认仅限本组" in denied.stderr
+    expected["cross-native"] = [other_c]
+    native(a,12,"send-cross","debug","codex/"+other_c,"cross-native")
+    expected["cross-send"] = [other_a]
+    envelope = json.loads(mcp(c,"magi_message",{"crossGroup":"debug","to":"antigravity/"+other_a,"text":"cross-send"}))
+    mcp(other_c,"magi_message",{"replyTo":envelope["id"],"text":"wrong-owner"},True)
+    expected["cross-reply"] = [c]
+    native(other_a,16,"reply",envelope["id"],"cross-reply")
+    mcp(c,"magi_message",{"to":"antigravity/"+other_a,"text":"blocked-again"},True)
+    expected["cross-cli"] = [other_a]
+    run("node",repo/"lib/message.mjs","send-cross","debug","antigravity/"+other_a,"cross-cli",extra={"DSH_SESSION_ID":d})
+    assert "默认仅限本组" in mcp(c,"magi_message",{"to":"antigravity/"+other_a,"text":"blocked"},True)
+
     assert "没有登记" in mcp(outsider,"magi_message",{"broadcast":True,"text":"outside"},True)
     save(magi/"groups/overlap.json",json.loads(next(iter(originals.values()))))
     for tool, args in [("magi_ask_dsh",{"question":"ambiguous"}),("magi_message",{"broadcast":True,"text":"ambiguous"})]:
